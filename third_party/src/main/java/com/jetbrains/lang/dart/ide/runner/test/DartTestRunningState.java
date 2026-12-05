@@ -19,7 +19,7 @@ import consulo.execution.test.sm.SMTestRunnerConnectionUtil;
 import consulo.execution.test.sm.runner.OutputToGeneralTestEventsConverter;
 import consulo.execution.test.sm.runner.SMTRunnerConsoleProperties;
 import consulo.execution.test.sm.runner.SMTestLocator;
-import consulo.execution.test.sm.ui.SMTRunnerConsoleView;
+import consulo.execution.test.sm.ui.BaseSMTRunnerConsoleView;
 import consulo.execution.ui.console.ConsoleView;
 import consulo.ui.ex.action.ActionManager;
 import consulo.project.Project;
@@ -60,10 +60,10 @@ public class DartTestRunningState extends DartCommandLineRunningState {
       new DefaultExecutionResult(consoleView, processHandler, createActions(consoleView, processHandler, executor));
 
     if (ActionManager.getInstance().getAction("RerunFailedTests") != null) {
-      DartConsoleProperties properties = (DartConsoleProperties)((SMTRunnerConsoleView)consoleView).getProperties();
+      DartConsoleProperties properties = (DartConsoleProperties)((BaseSMTRunnerConsoleView)consoleView).getProperties();
       AbstractRerunFailedTestsAction rerunFailedTestsAction = properties.createRerunFailedTestsAction(consoleView);
       assert rerunFailedTestsAction != null;
-      rerunFailedTestsAction.setModelProvider(((SMTRunnerConsoleView)consoleView)::getResultsViewer);
+      rerunFailedTestsAction.setModelProvider(((BaseSMTRunnerConsoleView)consoleView)::getResultsViewer);
       executionResult.setRestartActions(rerunFailedTestsAction, new ToggleAutoTestAction());
     }
     else {
