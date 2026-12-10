@@ -1,48 +1,6 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart;
 
-import consulo.content.base.BinariesOrderRootType;
-import consulo.application.Application;
-import consulo.annotation.component.ExtensionImpl;
-import consulo.application.ApplicationManager;
-import consulo.ui.ModalityState;
-import consulo.application.ReadAction;
-import consulo.application.WriteAction;
-import consulo.logging.Logger;
-import consulo.module.Module;
-import consulo.module.ModuleManager;
-import consulo.language.util.ModuleUtilCore;
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.project.ProjectManager;
-import consulo.module.content.layer.orderEntry.LibraryOrderEntry;
-import consulo.module.content.layer.ModifiableRootModel;
-import consulo.module.content.ModuleRootManager;
-import consulo.module.content.layer.orderEntry.OrderEntry;
-import consulo.content.OrderRootType;
-import consulo.module.content.ProjectFileIndex;
-import consulo.module.content.ProjectRootManager;
-import consulo.content.library.Library;
-import consulo.content.library.Library;
-import consulo.content.library.LibraryProperties;
-import consulo.content.library.LibraryTable;
-import consulo.content.library.LibraryTablesRegistrar;
-import consulo.util.lang.function.Condition;
-import consulo.application.util.registry.Registry;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.event.AsyncFileListener;
-import consulo.virtualFileSystem.LocalFileSystem;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.virtualFileSystem.event.VFileEvent;
-import consulo.virtualFileSystem.event.VFileMoveEvent;
-import consulo.virtualFileSystem.event.VFilePropertyChangeEvent;
-import consulo.language.psi.search.FilenameIndex;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.util.io.PathUtil;
-import consulo.util.collection.SmartList;
-import consulo.application.util.concurrent.AppExecutorUtil;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
 import com.jetbrains.lang.dart.logging.PluginLogger;
 import com.jetbrains.lang.dart.sdk.DartPackagesLibraryProperties;
@@ -50,10 +8,50 @@ import com.jetbrains.lang.dart.sdk.DartPackagesLibraryType;
 import com.jetbrains.lang.dart.sdk.DartSdk;
 import com.jetbrains.lang.dart.sdk.DartSdkLibUtil;
 import com.jetbrains.lang.dart.util.PackageConfigFileUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.annotation.component.ExtensionImpl;
+import consulo.application.Application;
+import consulo.application.ApplicationManager;
+import consulo.application.ReadAction;
+import consulo.application.WriteAction;
+import consulo.application.progress.ProgressManager;
+import consulo.application.util.concurrent.AppExecutorUtil;
+import consulo.application.util.registry.Registry;
+import consulo.content.base.BinariesOrderRootType;
+import consulo.content.library.Library;
+import consulo.content.library.LibraryProperties;
+import consulo.content.library.LibraryTable;
+import consulo.content.library.LibraryTablesRegistrar;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.search.FilenameIndex;
+import consulo.language.util.ModuleUtilCore;
+import consulo.logging.Logger;
+import consulo.module.Module;
+import consulo.module.ModuleManager;
+import consulo.module.content.ModuleRootManager;
+import consulo.module.content.ProjectFileIndex;
+import consulo.module.content.ProjectRootManager;
+import consulo.module.content.layer.ModifiableRootModel;
+import consulo.module.content.layer.orderEntry.LibraryOrderEntry;
+import consulo.module.content.layer.orderEntry.OrderEntry;
+import consulo.project.Project;
+import consulo.project.ProjectManager;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.SmartList;
+import consulo.util.io.PathUtil;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.LocalFileSystem;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.event.AsyncFileListener;
+import consulo.virtualFileSystem.event.VFileEvent;
+import consulo.virtualFileSystem.event.VFileMoveEvent;
+import consulo.virtualFileSystem.event.VFilePropertyChangeEvent;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 import static com.jetbrains.lang.dart.util.PubspecYamlUtil.PUBSPEC_YAML;
 
@@ -127,7 +125,7 @@ public final class DartFileListener implements AsyncFileListener {
         }
 
         Library library = updatePackagesLibraryRoots(project, libInfo);
-        Condition<Module> moduleFilter = DartSdkLibUtil::isDartSdkEnabled;
+        Predicate<Module> moduleFilter = DartSdkLibUtil::isDartSdkEnabled;
         updateDependenciesOnDartPackagesLibrary(project, moduleFilter, library);
       })
       .submit(AppExecutorUtil.getAppExecutorService());
@@ -232,11 +230,12 @@ public final class DartFileListener implements AsyncFileListener {
     }
   }
 
+  @RequiredReadAction
   public static void updateDependenciesOnDartPackagesLibrary(final @NotNull Project project,
-                                                             final @NotNull Condition<? super Module> moduleFilter,
+                                                             final @NotNull Predicate<? super Module> moduleFilter,
                                                              final @NotNull Library library) {
     for (Module module : ModuleManager.getInstance(project).getModules()) {
-      if (moduleFilter.value(module)) {
+      if (moduleFilter.test(module)) {
         addDependencyOnDartPackagesLibrary(module, library);
       }
       else {
@@ -245,6 +244,7 @@ public final class DartFileListener implements AsyncFileListener {
     }
   }
 
+  @RequiredReadAction
   private static void removeDependencyOnDartPackagesLibrary(final @NotNull Module module) {
     if (!hasDartPackageLibrary(module)) return;
 
@@ -273,6 +273,7 @@ public final class DartFileListener implements AsyncFileListener {
            DartPackagesLibraryType.DART_PACKAGES_LIBRARY_NAME.equals(((LibraryOrderEntry)orderEntry).getLibraryName());
   }
 
+  @RequiredReadAction
   private static void addDependencyOnDartPackagesLibrary(final @NotNull Module module, final @NotNull Library library) {
     if (hasDartPackageLibrary(module)) return;
 

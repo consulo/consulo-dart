@@ -1,32 +1,6 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.util;
 
-import consulo.language.psi.util.LanguageCachedValueUtil;
-import consulo.application.progress.ProgressManager;
-import consulo.project.DumbService;
-import consulo.project.Project;
-import consulo.util.lang.Comparing;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.function.Conditions;
-import consulo.util.lang.Pair;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiElementResolveResult;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.PsiRecursiveElementVisitor;
-import consulo.language.psi.ResolveResult;
-import consulo.language.psi.resolve.ResolveState;
-import consulo.language.impl.psi.LeafPsiElement;
-import consulo.language.psi.resolve.PsiElementProcessor;
-import consulo.application.util.CachedValueProvider;
-import consulo.application.util.CachedValuesManager;
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.dart.compat.BooleanValueHolder;
-import java.util.function.Function;
-import consulo.util.collection.SmartList;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.lang.dart.DartComponentType;
 import com.jetbrains.lang.dart.DartTokenTypes;
 import com.jetbrains.lang.dart.DartTokenTypesSets;
@@ -40,10 +14,28 @@ import com.jetbrains.lang.dart.psi.impl.AbstractDartPsiClass;
 import com.jetbrains.lang.dart.psi.impl.DartPsiCompositeElementImpl;
 import com.jetbrains.lang.dart.resolve.DartPsiScopeProcessor;
 import com.jetbrains.lang.dart.resolve.DartResolveProcessor;
+import consulo.application.progress.ProgressManager;
+import consulo.application.util.CachedValueProvider;
+import consulo.dart.compat.BooleanValueHolder;
+import consulo.language.impl.psi.LeafPsiElement;
+import consulo.language.psi.*;
+import consulo.language.psi.resolve.PsiElementProcessor;
+import consulo.language.psi.resolve.ResolveState;
+import consulo.language.psi.util.LanguageCachedValueUtil;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.project.DumbService;
+import consulo.project.Project;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.SmartList;
+import consulo.util.lang.Comparing;
+import consulo.util.lang.Pair;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Function;
 
 import static com.jetbrains.lang.dart.ide.index.DartImportOrExportInfo.Kind;
 import static com.jetbrains.lang.dart.util.DartUrlResolver.DART_CORE_URI;
@@ -694,9 +686,7 @@ public final class DartResolveUtil {
   }
 
   public static List<DartComponentName> getComponentNames(Collection<? extends DartComponent> fields) {
-    return ContainerUtil
-      .filter(ContainerUtil.map(fields, (Function<DartComponent, DartComponentName>)DartComponent::getComponentName),
-              Conditions.notNull());
+    return ContainerUtil.filter(ContainerUtil.map(fields, DartComponent::getComponentName), Objects::nonNull);
   }
 
   public static DartComponentName[] getComponentNameArray(Collection<? extends DartComponent> components) {
@@ -1042,7 +1032,7 @@ public final class DartResolveUtil {
     if (elements == null) {
       return ResolveResult.EMPTY_ARRAY;
     }
-    elements = ContainerUtil.filter(elements, (Condition<PsiElement>)Objects::nonNull);
+    elements = ContainerUtil.filter(elements, Objects::nonNull);
     final ResolveResult[] result = new ResolveResult[elements.size()];
     for (int i = 0, size = elements.size(); i < size; i++) {
       result[i] = new PsiElementResolveResult(elements.get(i));

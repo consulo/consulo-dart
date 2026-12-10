@@ -1,18 +1,18 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.util;
 
+import com.jetbrains.lang.dart.DartTokenTypes;
 import consulo.language.ast.ASTNode;
-import consulo.util.lang.function.Condition;
+import consulo.language.ast.TokenType;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiWhiteSpace;
-import consulo.language.ast.TokenType;
-import java.util.function.Function;
-import com.jetbrains.lang.dart.DartTokenTypes;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 public final class UsefulPsiTreeUtil {
   public static ASTNode[] findChildrenRange(ASTNode[] elements, int startOffset, int endOffset) {
@@ -82,19 +82,19 @@ public final class UsefulPsiTreeUtil {
   }
 
   private static @Nullable PsiElement getPrevSiblingSkippingCondition(@Nullable PsiElement sibling,
-                                                                      Condition<? super PsiElement> condition,
+                                                                      Predicate<? super PsiElement> condition,
                                                                       boolean strictly) {
     return getSiblingSkippingCondition(sibling, PsiElement::getPrevSibling, condition, strictly);
   }
 
   private static @Nullable PsiElement getSiblingSkippingCondition(@Nullable PsiElement sibling,
                                                                   Function<? super PsiElement, ? extends PsiElement> nextSibling,
-                                                                  Condition<? super PsiElement> condition,
+                                                                  Predicate<? super PsiElement> condition,
                                                                   boolean strictly) {
     if (sibling == null) return null;
     if (sibling instanceof PsiFile) return sibling;
     PsiElement result = strictly ? nextSibling.apply(sibling) : sibling;
-    while (result != null && !(result instanceof PsiFile) && condition.value(result)) {
+    while (result != null && !(result instanceof PsiFile) && condition.test(result)) {
       result = nextSibling.apply(result);
     }
     return result;

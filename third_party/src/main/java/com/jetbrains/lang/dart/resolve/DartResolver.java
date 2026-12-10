@@ -1,36 +1,38 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.resolve;
 
-import consulo.language.ast.ASTNode;
-import consulo.project.Project;
+import com.jetbrains.lang.dart.DartTokenTypes;
+import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
+import com.jetbrains.lang.dart.analyzer.DartServerData;
+import com.jetbrains.lang.dart.analyzer.DartServerData.DartNavigationRegion;
+import com.jetbrains.lang.dart.analyzer.DartServerData.DartNavigationTarget;
+import com.jetbrains.lang.dart.psi.*;
+import com.jetbrains.lang.dart.util.DartResolveUtil;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.dart.resolve.DartPsiResolver;
 import consulo.document.util.TextRange;
-import consulo.virtualFileSystem.VirtualFile;
+import consulo.language.ast.ASTNode;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
 import consulo.language.psi.PsiNameIdentifierOwner;
 import consulo.language.psi.resolve.ResolveCache;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.util.lang.ObjectUtil;
-import consulo.application.util.function.Processor;
+import consulo.project.Project;
 import consulo.util.collection.SmartList;
-import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
-import com.jetbrains.lang.dart.analyzer.DartServerData;
-import com.jetbrains.lang.dart.analyzer.DartServerData.DartNavigationRegion;
-import com.jetbrains.lang.dart.analyzer.DartServerData.DartNavigationTarget;
-import com.jetbrains.lang.dart.psi.*;
-import com.jetbrains.lang.dart.DartTokenTypes;
-import com.jetbrains.lang.dart.util.DartResolveUtil;
-import consulo.dart.resolve.DartPsiResolver;
+import consulo.util.lang.ObjectUtil;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 public class DartResolver implements ResolveCache.AbstractResolver<DartReference, List<? extends PsiElement>> {
   public static final DartResolver INSTANCE = new DartResolver();
 
   @Override
+  @RequiredReadAction
   public @Nullable List<? extends PsiElement> resolve(@NotNull DartReference reference, boolean incompleteCode) {
     final DartReference originalReference = reference;
     reference = replaceQualifiedReferenceWithLast(reference);
@@ -117,6 +119,7 @@ public class DartResolver implements ResolveCache.AbstractResolver<DartReference
     return null;
   }
 
+  @RequiredReadAction
   public static @Nullable PsiElement getElementForNavigationTarget(Project project, DartNavigationTarget target) {
     VirtualFile targetFile = target.findFile();
     PsiFile file = targetFile != null ? PsiManager.getInstance(project).findFile(targetFile) : null;
@@ -152,7 +155,7 @@ public class DartResolver implements ResolveCache.AbstractResolver<DartReference
 
   public static void processRegionsInRange(final @NotNull List<? extends DartNavigationRegion> regions,
                                            final @NotNull TextRange range,
-                                           final @NotNull Processor<? super DartNavigationRegion> processor) {
+                                           final @NotNull Predicate<? super DartNavigationRegion> processor) {
     if (regions.isEmpty()) return;
 
     // first find the first region that has minimal allowed offset
@@ -170,7 +173,7 @@ public class DartResolver implements ResolveCache.AbstractResolver<DartReference
       }
     }
     while (region.getOffset() + region.getLength() <= range.getEndOffset()) {
-      if (!processor.process(region)) {
+      if (!processor.test(region)) {
         return;
       }
 
