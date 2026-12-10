@@ -1,35 +1,29 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.psi;
 
-import org.jetbrains.yaml.YAMLLanguage;
-import java.util.function.Predicate;
-import consulo.language.Language;
+import com.jetbrains.lang.dart.util.PubspecYamlUtil;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.util.lang.function.Condition;
 import consulo.application.util.SystemInfo;
+import consulo.language.Language;
+import consulo.language.pattern.PlatformPatterns;
+import consulo.language.psi.*;
+import consulo.language.psi.path.FileReferenceSet;
+import consulo.language.util.ProcessingContext;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.SmartList;
 import consulo.util.io.FileUtil;
 import consulo.util.io.OSAgnosticPathUtil;
 import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.ManagingFS;
-import consulo.language.pattern.PlatformPatterns;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFileSystemItem;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.PsiReferenceContributor;
-import consulo.language.psi.PsiReferenceProvider;
-import consulo.language.psi.PsiReferenceRegistrar;
-import consulo.language.psi.path.FileReferenceSet;
-import consulo.language.util.ProcessingContext;
-import consulo.util.collection.SmartList;
-import consulo.util.collection.ContainerUtil;
-import com.jetbrains.lang.dart.util.PubspecYamlUtil;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.yaml.YAMLLanguage;
 import org.jetbrains.yaml.psi.YAMLDocument;
 import org.jetbrains.yaml.psi.YAMLKeyValue;
 import org.jetbrains.yaml.psi.YAMLMapping;
 
 import java.util.Collection;
+import java.util.function.Predicate;
 
 @ExtensionImpl
 public final class PubspecYamlReferenceContributor extends PsiReferenceContributor {

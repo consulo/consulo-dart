@@ -1,31 +1,29 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.generation;
 
-import consulo.ide.impl.idea.ide.util.MemberChooser;
-import consulo.language.editor.action.LanguageCodeInsightActionHandler;
-import consulo.application.ApplicationManager;
-import consulo.undoRedo.CommandProcessor;
-import consulo.logging.Logger;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
-import consulo.ui.ex.awt.DialogWrapper;
-import consulo.util.lang.function.Condition;
-
-import consulo.util.lang.Pair;
-import consulo.language.psi.PsiFile;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.IncorrectOperationException;
-import consulo.util.collection.ContainerUtil;
-import com.jetbrains.lang.dart.logging.PluginLogger;
 import com.jetbrains.lang.dart.DartComponentType;
+import com.jetbrains.lang.dart.DartLanguage;
 import com.jetbrains.lang.dart.ide.DartNamedElementNode;
+import com.jetbrains.lang.dart.logging.PluginLogger;
 import com.jetbrains.lang.dart.psi.DartClass;
 import com.jetbrains.lang.dart.psi.DartClassDefinition;
 import com.jetbrains.lang.dart.psi.DartComponent;
 import com.jetbrains.lang.dart.psi.DartFile;
 import com.jetbrains.lang.dart.util.DartResolveUtil;
+import consulo.application.ApplicationManager;
+import consulo.codeEditor.Editor;
+import consulo.ide.impl.idea.ide.util.MemberChooser;
 import consulo.language.Language;
-import com.jetbrains.lang.dart.DartLanguage;
+import consulo.language.editor.action.LanguageCodeInsightActionHandler;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.util.IncorrectOperationException;
+import consulo.logging.Logger;
+import consulo.project.Project;
+import consulo.ui.ex.awt.DialogWrapper;
+import consulo.undoRedo.CommandProcessor;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +31,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
+import java.util.function.Predicate;
 
 public abstract class BaseDartGenerateHandler implements LanguageCodeInsightActionHandler {
   private static final Logger LOG = PluginLogger.INSTANCE.createLogger(BaseDartGenerateHandler.class);
@@ -115,10 +114,10 @@ public abstract class BaseDartGenerateHandler implements LanguageCodeInsightActi
 
   protected abstract void collectCandidates(final @NotNull DartClass dartClass, final @NotNull List<DartComponent> candidates);
 
-  private static final Condition<DartComponent> NOT_CONSTRUCTOR_CONDITION =
+  private static final Predicate<DartComponent> NOT_CONSTRUCTOR_CONDITION =
     component -> DartComponentType.typeOf(component) != DartComponentType.CONSTRUCTOR;
 
-  private static final Condition<DartComponent> NOT_STATIC_CONDITION = component -> !component.isStatic();
+  private static final Predicate<DartComponent> NOT_STATIC_CONDITION = component -> !component.isStatic();
 
   protected final @NotNull Map<Pair<String, Boolean>, DartComponent> computeClassMembersMap(final @NotNull DartClass dartClass,
                                                                                             final boolean doIncludeStatics) {

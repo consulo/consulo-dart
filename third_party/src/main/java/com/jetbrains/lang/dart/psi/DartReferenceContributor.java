@@ -1,35 +1,31 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.psi;
 
-import consulo.language.Language;
-import consulo.annotation.component.ExtensionImpl;
-import consulo.html.language.HTMLLanguage;
-import consulo.language.inject.InjectedLanguageManager;
-import consulo.logging.Logger;
-import com.jetbrains.lang.dart.logging.PluginLogger;
-import consulo.project.Project;
-import consulo.document.util.TextRange;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiReference;
-import consulo.language.psi.PsiReferenceContributor;
-import consulo.language.psi.PsiReferenceProvider;
-import consulo.language.psi.PsiReferenceRegistrar;
-import consulo.xml.language.psi.XmlAttributeValue;
-import consulo.xml.language.psi.XmlTokenType;
-import consulo.language.util.ProcessingContext;
-import consulo.application.util.function.Processor;
-import consulo.util.collection.SmartList;
 import com.jetbrains.lang.dart.DartLanguage;
 import com.jetbrains.lang.dart.DartTokenTypesSets;
 import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
 import com.jetbrains.lang.dart.analyzer.DartServerData;
 import com.jetbrains.lang.dart.injection.DartMultiHostInjector;
+import com.jetbrains.lang.dart.logging.PluginLogger;
 import com.jetbrains.lang.dart.resolve.DartResolver;
 import com.jetbrains.lang.dart.util.DartResolveUtil;
+import consulo.annotation.component.ExtensionImpl;
+import consulo.document.util.TextRange;
+import consulo.html.language.HTMLLanguage;
+import consulo.language.Language;
+import consulo.language.inject.InjectedLanguageManager;
+import consulo.language.psi.*;
+import consulo.language.util.ProcessingContext;
+import consulo.logging.Logger;
+import consulo.project.Project;
+import consulo.util.collection.SmartList;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.xml.language.psi.XmlAttributeValue;
+import consulo.xml.language.psi.XmlTokenType;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import static consulo.language.pattern.PlatformPatterns.psiElement;
 import static consulo.language.pattern.PlatformPatterns.psiFile;
@@ -72,7 +68,7 @@ public class DartReferenceContributor extends PsiReferenceContributor {
       final List<PsiReference> result = new SmartList<>();
       final TextRange elementRangeInHost = InjectedLanguageManager.getInstance(project).injectedToHost(element, element.getTextRange());
 
-      final Processor<DartServerData.DartNavigationRegion> processor = navigationRegion -> {
+      final Predicate<DartServerData.DartNavigationRegion> processor = navigationRegion -> {
         int navRegStartOffset = navigationRegion.getOffset();
         int navRegEndOffset = navRegStartOffset + navigationRegion.getLength();
         if (navRegStartOffset < elementRangeInHost.getStartOffset() || navRegEndOffset > elementRangeInHost.getEndOffset()) {

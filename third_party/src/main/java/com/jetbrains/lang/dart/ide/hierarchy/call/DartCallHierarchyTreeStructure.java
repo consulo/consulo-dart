@@ -1,26 +1,29 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.hierarchy.call;
 
+import com.jetbrains.lang.dart.ide.findUsages.DartServerFindUsagesHandler;
+import com.jetbrains.lang.dart.ide.hierarchy.DartHierarchyUtil;
+import com.jetbrains.lang.dart.psi.DartClass;
+import com.jetbrains.lang.dart.psi.DartComponent;
+import com.jetbrains.lang.dart.psi.DartComponentName;
+import com.jetbrains.lang.dart.psi.DartMethodDeclaration;
 import consulo.content.scope.SearchScope;
-import consulo.language.editor.hierarchy.HierarchyScope;
 import consulo.find.FindUsagesHandler;
 import consulo.language.editor.hierarchy.HierarchyNodeDescriptor;
+import consulo.language.editor.hierarchy.HierarchyScope;
 import consulo.language.editor.hierarchy.HierarchyTreeStructure;
-import consulo.project.Project;
-import consulo.util.lang.function.Condition;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.psi.util.PsiTreeUtil;
+import consulo.project.Project;
 import consulo.util.collection.ArrayUtil;
-import com.jetbrains.lang.dart.ide.findUsages.DartServerFindUsagesHandler;
-import com.jetbrains.lang.dart.ide.hierarchy.DartHierarchyUtil;
-import com.jetbrains.lang.dart.psi.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.Predicate;
 
 public abstract class DartCallHierarchyTreeStructure extends HierarchyTreeStructure {
   private final @Nullable HierarchyScope myScopeType;
@@ -36,7 +39,7 @@ public abstract class DartCallHierarchyTreeStructure extends HierarchyTreeStruct
 
   public static void collectDeclarations(final @Nullable PsiElement element, final @NotNull List<? super PsiElement> results) {
     if (element != null) {
-      Condition<PsiElement> isExecutable = object -> {
+      Predicate<PsiElement> isExecutable = object -> {
         if (object == null) return false;
         return DartHierarchyUtil.isExecutable(object);
       };

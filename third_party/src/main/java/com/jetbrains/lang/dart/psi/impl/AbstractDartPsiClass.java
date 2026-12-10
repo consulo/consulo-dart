@@ -1,20 +1,18 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.psi.impl;
 
-import consulo.language.ast.ASTNode;
-import consulo.util.lang.function.Condition;
-import consulo.language.psi.PsiElement;
-import consulo.application.util.CachedValue;
-import consulo.application.util.CachedValueProvider;
-import consulo.application.util.CachedValuesManager;
-import consulo.language.psi.PsiModificationTracker;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.util.collection.SmartList;
-import consulo.util.collection.ContainerUtil;
 import com.jetbrains.lang.dart.DartComponentType;
 import com.jetbrains.lang.dart.psi.*;
 import com.jetbrains.lang.dart.util.DartClassResolveResult;
 import com.jetbrains.lang.dart.util.DartResolveUtil;
+import consulo.application.util.CachedValue;
+import consulo.application.util.CachedValueProvider;
+import consulo.application.util.CachedValuesManager;
+import consulo.language.ast.ASTNode;
+import consulo.language.psi.PsiModificationTracker;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.collection.SmartList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -120,15 +118,13 @@ public abstract class AbstractDartPsiClass extends AbstractDartComponentImpl imp
 
   @Override
   public @Nullable DartMethodDeclaration findOperator(final String operator, final @Nullable DartClass rightDartClass) {
-    return ContainerUtil.find(getOperators(), (Condition<PsiElement>)element -> {
-      if (element instanceof DartMethodDeclaration method) {
-        if (method.isOperator() && operator.equals(method.getName())) {
-          if (rightDartClass == null) {
-            return true;
-          }
-          final DartFormalParameterList formalParameterList = PsiTreeUtil.getChildOfType(element, DartFormalParameterList.class);
-          return DartResolveUtil.checkParametersType(formalParameterList, rightDartClass);
+    return ContainerUtil.find(getOperators(), method -> {
+      if (method.isOperator() && operator.equals(method.getName())) {
+        if (rightDartClass == null) {
+          return true;
         }
+        final DartFormalParameterList formalParameterList = PsiTreeUtil.getChildOfType(method, DartFormalParameterList.class);
+        return DartResolveUtil.checkParametersType(formalParameterList, rightDartClass);
       }
       return false;
     });
