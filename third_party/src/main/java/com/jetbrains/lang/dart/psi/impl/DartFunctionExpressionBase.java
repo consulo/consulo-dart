@@ -49,7 +49,7 @@ public abstract class DartFunctionExpressionBase extends DartExpressionImpl {
         }
 
         @Override
-        public @Nullable Image getIcon(boolean unused) {
+        public @Nullable Image getIcon() {
           return DartFunctionExpressionBase.this.getIcon(0);
         }
       };

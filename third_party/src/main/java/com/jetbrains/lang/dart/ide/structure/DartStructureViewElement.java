@@ -95,7 +95,7 @@ final class DartStructureViewElement extends PsiTreeElementBase<PsiElement> {
   }
 
   @Override
-  public @Nullable Image getIcon(boolean unused) {
+  public @Nullable Image getIcon() {
     final Element element = myOutline.getElement();
     final boolean finalOrConst = element.isConst() || element.isFinal();
 

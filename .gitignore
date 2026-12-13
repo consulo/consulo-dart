@@ -1,6 +1,7 @@
 # Mac Finder settings
 .DS_Store
 
+/.consulo/
 /.idea/
 /.vscode
 /dart-sdk/

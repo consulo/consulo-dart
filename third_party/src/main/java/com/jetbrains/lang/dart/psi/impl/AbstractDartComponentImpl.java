@@ -206,7 +206,7 @@ public abstract class AbstractDartComponentImpl extends DartPsiCompositeElementI
       }
 
       @Override
-      public Image getIcon(boolean open) {
+      public Image getIcon() {
         return AbstractDartComponentImpl.this.getIcon(0);
       }
     };

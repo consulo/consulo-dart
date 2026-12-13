@@ -48,10 +48,9 @@ public abstract class DartNamedElementImpl extends DartPsiCompositeElementImpl i
     return null;
   }
 
-  // Consulo: not an override, used by consulo.dart.DartIconDescriptorUpdater
   public Image getIcon(int flags) {
     final ItemPresentation presentation = getPresentation();
-    return presentation == null ? null : presentation.getIcon(true);
+    return presentation == null ? null : presentation.getIcon();
   }
 
   @Override

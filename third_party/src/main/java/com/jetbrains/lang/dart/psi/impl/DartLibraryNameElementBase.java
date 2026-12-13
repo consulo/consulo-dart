@@ -55,12 +55,7 @@ public abstract class DartLibraryNameElementBase extends DartPsiCompositeElement
       }
 
       @Override
-      public @Nullable String getLocationString() {
-        return null;
-      }
-
-      @Override
-      public Image getIcon(boolean open) {
+      public Image getIcon() {
         return DartLibraryNameElementBase.this.getIcon(0);
       }
     };

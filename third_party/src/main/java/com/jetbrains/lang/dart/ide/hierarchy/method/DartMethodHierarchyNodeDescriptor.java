@@ -72,7 +72,7 @@ public class DartMethodHierarchyNodeDescriptor extends HierarchyNodeDescriptor {
       if (file != null) {
         myHighlightedText.getEnding().addText(" (" + file.getName() + ")", HierarchyNodeDescriptor.getPackageNameAttributes());
       }
-      baseIcon = presentation.getIcon(false);
+      baseIcon = presentation.getIcon();
       stateIcon = calculateStateIcon();
     }
 
