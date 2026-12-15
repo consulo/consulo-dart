@@ -1,6 +1,11 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.findUsages;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.google.dart.server.utilities.general.ObjectUtilities;
 import consulo.language.editor.util.NavigationItemFileStatus;
 import consulo.language.editor.CommonDataKeys;
@@ -38,13 +43,17 @@ class DartComponentUsageGroup implements UsageGroup, UiDataProvider {
   }
 
   @Override
-  public boolean canNavigate() {
-    return isValid();
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.navigationTo(request -> {
+      final DartComponentName nameElement = getNameElement();
+      return nameElement != null && nameElement.isValid() ? nameElement : null;
+    });
   }
 
   @Override
-  public boolean canNavigateToSource() {
-    return canNavigate();
+  public NavigateOptions calcNavigateOptions() {
+    boolean valid = isValid();
+    return NavigateOptions.of(valid, valid);
   }
 
   @Override
@@ -102,14 +111,6 @@ class DartComponentUsageGroup implements UsageGroup, UiDataProvider {
   public boolean isValid() {
     DartComponent componentElement = getComponentElement();
     return componentElement != null && componentElement.isValid();
-  }
-
-  @Override
-  public void navigate(boolean focus) throws UnsupportedOperationException {
-    final DartComponentName nameElement = getNameElement();
-    if (nameElement != null && nameElement.isValid()) {
-      nameElement.navigate(focus);
-    }
   }
 
   private DartComponent getComponentElement() {

@@ -186,7 +186,7 @@ public class DartProblemsViewPanel extends SimpleToolWindowPanel implements Copy
 
         @Override
         public void actionPerformed(@NotNull AnActionEvent event) {
-          OpenSourceUtil.navigate(PsiNavigationSupport.getInstance().createNavigatable(myProject, selectedVFile, problem.getOffset()));
+          OpenSourceUtil.navigate(myProject, PsiNavigationSupport.getInstance().createNavigatable(myProject, selectedVFile, problem.getOffset()));
           try {
             WriteAction.run(() -> AssistUtils.applySourceChange(myProject, sourceChangeFix, true));
           }
@@ -222,7 +222,7 @@ public class DartProblemsViewPanel extends SimpleToolWindowPanel implements Copy
           @Override
           public void actionPerformed(@NotNull AnActionEvent e) {
             int offset = DartAnalysisServerService.getInstance(myProject).getConvertedOffset(vFile, location.getOffset());
-            OpenSourceUtil.navigate(PsiNavigationSupport.getInstance().createNavigatable(myProject, vFile, offset));
+            OpenSourceUtil.navigate(myProject, PsiNavigationSupport.getInstance().createNavigatable(myProject, vFile, offset));
           }
         });
       }

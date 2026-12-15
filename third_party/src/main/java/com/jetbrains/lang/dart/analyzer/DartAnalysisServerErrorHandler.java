@@ -81,7 +81,7 @@ public class DartAnalysisServerErrorHandler {
            VirtualFile file = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(ioFile);
            if (file != null) {
              ApplicationManager.getApplication().invokeLater(() -> {
-               FileEditorManager.getInstance(myProject).openFile(file, true);
+               FileEditorManager.getInstance(myProject).openFileAsync(file, true);
                }, ModalityState.nonModal(), myProject::isDisposed);
            }
           } catch (IOException ioe) {

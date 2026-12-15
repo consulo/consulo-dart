@@ -1,6 +1,7 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.toolingDaemon;
 
+import consulo.navigation.NavigationRunner;
 import com.google.gson.JsonObject;
 import consulo.application.ApplicationManager;
 import consulo.application.ReadAction;
@@ -61,7 +62,7 @@ final class DtdEditorService {
         if (file != null && line >= 0 && column >= 0) {
           XSourcePosition position = XDebuggerUtil.getInstance().createPosition(file, line - 1, column - 1);
           if (position != null) {
-            position.createNavigatable(project).navigate(false);
+            NavigationRunner.navigate(project, position.createNavigatable(project), false);
           }
         }
       });

@@ -1,6 +1,8 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.lang.dart.projectView;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.navigation.NavigateOptions;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.ui.image.Image;
 import consulo.ui.ex.tree.PresentationData;
@@ -140,8 +142,10 @@ public final class DartTreeStructureProvider implements TreeStructureProvider, D
     }
 
     @Override
-    public boolean canNavigate() {
-      return false; // 'Dart Packages' and 'Dart SDK' libraries are generated automatically, no need to navigate to Project Structure
+    @RequiredReadAction
+    public NavigateOptions calcNavigateOptions() {
+      // 'Dart Packages' and 'Dart SDK' libraries are generated automatically, no need to navigate to Project Structure
+      return NavigateOptions.of(false, super.calcNavigateOptions().canNavigateToSource());
     }
 
     @Override

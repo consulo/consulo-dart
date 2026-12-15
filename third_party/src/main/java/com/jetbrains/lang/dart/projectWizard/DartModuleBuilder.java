@@ -115,7 +115,7 @@ public final class DartModuleBuilder {
 
       final FileEditorManager manager = FileEditorManager.getInstance(module.getProject());
       for (VirtualFile file : files) {
-        manager.openFile(file, true);
+        manager.openFileAsync(file, true);
 
         if (PubspecYamlUtil.PUBSPEC_YAML.equals(file.getName())) {
           final AnAction pubGetAction = ActionManager.getInstance().getAction("Dart.pub.get");

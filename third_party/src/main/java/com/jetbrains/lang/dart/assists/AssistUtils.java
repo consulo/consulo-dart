@@ -1,6 +1,8 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.assists;
 
+import consulo.localize.LocalizeValue;
+import java.util.concurrent.CompletableFuture;
 import consulo.application.AllIcons;
 import consulo.language.editor.FileModificationService;
 import consulo.ui.image.Image;
@@ -108,7 +110,7 @@ public final class AssistUtils {
           if (file != null) {
             int offset = selection.getOffset();
             offset = DartAnalysisServerService.getInstance(project).getConvertedOffset(file, offset);
-            navigate(project, file, offset);
+            navigateAsync(project, file, offset);
           }
         }
       }
@@ -263,13 +265,10 @@ public final class AssistUtils {
     return ProjectRootManager.getInstance(project).getFileIndex().isInContent(file);
   }
 
-  public static @Nullable Editor navigate(final @NotNull Project project, final @NotNull VirtualFile file, final int offset) {
+  public static @NotNull CompletableFuture<Editor> navigateAsync(final @NotNull Project project, final @NotNull VirtualFile file, final int offset) {
     // Consulo: no scroll type in OpenFileDescriptor, navigation scrolls to make the offset visible
     final OpenFileDescriptor descriptor = OpenFileDescriptorFactory.getInstance(project).newBuilder(file).offset(offset).build();
-    descriptor.navigate(true);
-
-    final FileEditor fileEditor = FileEditorManager.getInstance(project).getSelectedEditor(file);
-    return fileEditor instanceof TextEditor ? ((TextEditor)fileEditor).getEditor() : null;
+    return FileEditorManager.getInstance(project).openTextEditorAsync(descriptor, true);
   }
 
   private static void runLinkedEdits(final @NotNull Project project,
@@ -277,11 +276,23 @@ public final class AssistUtils {
                                      final @NotNull ChangeTarget target,
                                      final @NotNull List<? extends SourceEditInfo> sourceEditInfos) {
     final int caretOffset = getLinkedEditConvertedOffset(project, target.virtualFile, target.originalOffset, sourceEditInfos);
-    final Editor editor = navigate(project, target.virtualFile, caretOffset);
-    if (editor == null) {
-      return;
-    }
+    navigateAsync(project, target.virtualFile, caretOffset).whenCompleteAsync((editor, error) -> {
+      if (error != null || editor == null || editor.isDisposed() || project.isDisposed() || !target.psiFile.isValid()) {
+        return;
+      }
+      CommandProcessor.getInstance().newCommand()
+        .project(project)
+        .name(LocalizeValue.ofNullable(sourceChange.getMessage()))
+        .inWriteAction()
+        .run(() -> runLinkedEdits(project, sourceChange, target, sourceEditInfos, editor));
+    }, project.getUIAccess());
+  }
 
+  private static void runLinkedEdits(final @NotNull Project project,
+                                     final @NotNull SourceChange sourceChange,
+                                     final @NotNull ChangeTarget target,
+                                     final @NotNull List<? extends SourceEditInfo> sourceEditInfos,
+                                     final @NotNull Editor editor) {
     // Commit changes, otherwise TemplateBuilderImpl#buildTemplate() sees the old psiFile text.
     PsiDocumentManager.getInstance(project).commitDocument(editor.getDocument());
     final TemplateBuilder builder = TemplateBuilderFactory.getInstance().createTemplateBuilder(target.psiFile);

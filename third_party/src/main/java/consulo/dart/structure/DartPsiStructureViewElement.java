@@ -1,5 +1,11 @@
 package consulo.dart.structure;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.jetbrains.lang.dart.psi.*;
 import com.jetbrains.lang.dart.psi.impl.DartPsiCompositeElementImpl;
 import com.jetbrains.lang.dart.resolve.ComponentNameScopeProcessor;
@@ -36,20 +42,14 @@ public class DartPsiStructureViewElement implements StructureViewTreeElement, So
   }
 
   @Override
-  public void navigate(boolean requestFocus) {
-    if (myElement instanceof NavigationItem) {
-      ((NavigationItem)myElement).navigate(requestFocus);
-    }
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return myElement instanceof NavigationItem navItem ? navItem.navigateAsync() : Navigatable.noNavigation();
   }
 
   @Override
-  public boolean canNavigate() {
-    return myElement instanceof NavigationItem && ((NavigationItem)myElement).canNavigate();
-  }
-
-  @Override
-  public boolean canNavigateToSource() {
-    return myElement instanceof NavigationItem && ((NavigationItem)myElement).canNavigateToSource();
+  @RequiredReadAction
+  public NavigateOptions calcNavigateOptions() {
+    return myElement instanceof NavigationItem navItem ? navItem.calcNavigateOptions() : NavigateOptions.NONE;
   }
 
   @Nullable

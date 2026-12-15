@@ -1,6 +1,10 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.structure;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.Navigatable;
 import consulo.platform.base.icon.PlatformIconGroup;
 import consulo.localize.LocalizeValue;
 import static consulo.application.AllIcons.Nodes.*;
@@ -64,10 +68,12 @@ final class DartStructureViewElement extends PsiTreeElementBase<PsiElement> {
   }
 
   @Override
-  public void navigate(boolean requestFocus) {
-    final DartAnalysisServerService service = DartAnalysisServerService.getInstance(myPsiFile.getProject());
-    final int offset = service.getConvertedOffset(myPsiFile.getVirtualFile(), myOutline.getElement().getLocation().getOffset());
-    PsiNavigationSupport.getInstance().createNavigatable(myPsiFile.getProject(), myPsiFile.getVirtualFile(), offset).navigate(requestFocus);
+  public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+    return Navigatable.navigationTo(request -> {
+      final DartAnalysisServerService service = DartAnalysisServerService.getInstance(myPsiFile.getProject());
+      final int offset = service.getConvertedOffset(myPsiFile.getVirtualFile(), myOutline.getElement().getLocation().getOffset());
+      return PsiNavigationSupport.getInstance().createNavigatable(myPsiFile.getProject(), myPsiFile.getVirtualFile(), offset);
+    });
   }
 
   @Override
