@@ -1,20 +1,19 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.util;
 
+import com.jetbrains.lang.dart.ide.index.DartLibraryIndex;
+import com.jetbrains.lang.dart.sdk.DartSdk;
 import consulo.application.ReadAction;
 import consulo.project.Project;
 import consulo.virtualFileSystem.LocalFileSystem;
 import consulo.virtualFileSystem.VirtualFile;
-import consulo.util.lang.function.PairConsumer;
-import com.jetbrains.lang.dart.ide.index.DartLibraryIndex;
-import com.jetbrains.lang.dart.sdk.DartSdk;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.function.BiConsumer;
 
 public abstract class DartUrlResolver {
-
   public static final String DART_SCHEME = "dart";
   public static final String DART_PREFIX = "dart:";
   public static final String PACKAGE_SCHEME = "package";
@@ -41,7 +40,7 @@ public abstract class DartUrlResolver {
   /**
    * Process 'Path Packages' (https://dart.dev/tools/pub/dependencies#path-packages) and this package itself (symlink to local 'lib' folder)
    */
-  public abstract void processLivePackages(final @NotNull PairConsumer<String, VirtualFile> packageNameAndDirConsumer);
+  public abstract void processLivePackages(@NotNull BiConsumer<String, VirtualFile> packageNameAndDirConsumer);
 
   public abstract Collection<String> getLivePackageNames();
 

@@ -3,14 +3,13 @@ package com.jetbrains.lang.dart.util;
 
 import consulo.document.Document;
 import consulo.document.FileDocumentManager;
-import consulo.project.Project;
 import consulo.module.content.ProjectFileIndex;
 import consulo.module.content.ProjectRootManager;
+import consulo.project.Project;
 import consulo.util.dataholder.Key;
 import consulo.util.lang.Pair;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
 import consulo.virtualFileSystem.VirtualFile;
-import consulo.util.lang.function.PairConsumer;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.yaml.snakeyaml.DumperOptions;
@@ -25,6 +24,7 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 public final class PubspecYamlUtil {
   public static final String PUBSPEC_YAML = "pubspec.yaml";
@@ -63,20 +63,19 @@ public final class PubspecYamlUtil {
 
   public static @Nullable String getDartProjectName(final @NotNull VirtualFile pubspecYamlFile) {
     final Map<String, Object> yamlInfo = getPubspecYamlInfo(pubspecYamlFile);
-    final Object name = yamlInfo == null ? null : yamlInfo.get(NAME);
-    return name instanceof String ? (String)name : null;
+    return yamlInfo != null && yamlInfo.get(NAME) instanceof String name ? name : null;
   }
 
   public static void processInProjectPathPackagesRecursively(final @NotNull Project project,
                                                              final @NotNull VirtualFile pubspecYamlFile,
-                                                             final @NotNull PairConsumer<String, VirtualFile> pathPackageNameAndDirConsumer) {
+                                                             final @NotNull BiConsumer<String, VirtualFile> pathPackageNameAndDirConsumer) {
     processInProjectPathPackagesRecursively(project, pubspecYamlFile, new HashSet<>(), pathPackageNameAndDirConsumer);
   }
 
   private static void processInProjectPathPackagesRecursively(final @NotNull Project project,
                                                               final @NotNull VirtualFile pubspecYamlFile,
                                                               final @NotNull Set<VirtualFile> processedPubspecs,
-                                                              final @NotNull PairConsumer<String, VirtualFile> pathPackageNameAndDirConsumer) {
+                                                              final @NotNull BiConsumer<String, VirtualFile> pathPackageNameAndDirConsumer) {
     if (!processedPubspecs.add(pubspecYamlFile)) return;
 
     final VirtualFile baseDir = pubspecYamlFile.getParent();
@@ -91,7 +90,7 @@ public final class PubspecYamlUtil {
   // Path packages: https://dart.dev/tools/pub/dependencies#path-packages
   private static void processYamlDepsRecursively(final @NotNull Project project,
                                                  final @NotNull Set<VirtualFile> processedPubspecs,
-                                                 final @NotNull PairConsumer<String, VirtualFile> pathPackageNameAndRelPathConsumer,
+                                                 final @NotNull BiConsumer<String, VirtualFile> pathPackageNameAndRelPathConsumer,
                                                  final @NotNull VirtualFile baseDir,
                                                  final @Nullable Object yamlDep) {
     // see com.google.dart.tools.core.pub.PubspecModel#processDependencies
@@ -109,7 +108,7 @@ public final class PubspecYamlUtil {
           if (packageFolder != null &&
               packageFolder.isDirectory() &&
               ProjectRootManager.getInstance(project).getFileIndex().isInContent(packageFolder)) {
-            pathPackageNameAndRelPathConsumer.consume(packageName, packageFolder);
+            pathPackageNameAndRelPathConsumer.accept(packageName, packageFolder);
 
             final VirtualFile otherPubspecYaml = packageFolder.getParent().findChild(PUBSPEC_YAML);
             if (otherPubspecYaml != null && !otherPubspecYaml.isDirectory()) {

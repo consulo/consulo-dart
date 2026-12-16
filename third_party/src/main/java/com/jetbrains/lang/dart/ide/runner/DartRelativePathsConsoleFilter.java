@@ -1,14 +1,13 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.runner;
 
+import consulo.application.ReadAction;
 import consulo.execution.ui.console.Filter;
 import consulo.execution.ui.console.OpenFileHyperlinkInfo;
-import consulo.application.ApplicationManager;
 import consulo.project.Project;
-import consulo.application.util.function.Computable;
 import consulo.util.lang.Couple;
-import consulo.util.lang.Trinity;
 import consulo.util.lang.StringUtil;
+import consulo.util.lang.Trinity;
 import consulo.virtualFileSystem.LocalFileSystem;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +33,7 @@ public class DartRelativePathsConsoleFilter implements Filter {
     final int line = fileRelPathLineAndColumn.second;
     final int column = fileRelPathLineAndColumn.third;
 
-    return ApplicationManager.getApplication().runReadAction((Computable<Result>)() -> {
+    return ReadAction.compute(() -> {
       final VirtualFile file =
         LocalFileSystem.getInstance().findFileByPath(myBaseDirPath + "/" + trimmedText.substring(0, fileRelPath.length()));
       if (file == null || file.isDirectory()) return null;

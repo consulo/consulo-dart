@@ -1,23 +1,22 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.runner;
 
-import consulo.execution.ui.console.Filter;
-import consulo.execution.ui.console.HyperlinkInfo;
-import consulo.execution.ui.console.OpenFileHyperlinkInfo;
-import consulo.application.ApplicationManager;
-import consulo.application.progress.ProgressManager;
-import consulo.project.Project;
-import consulo.application.util.function.Computable;
-import consulo.application.util.SystemInfo;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.LocalFileSystem;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.search.FilenameIndex;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.util.io.URLUtil;
 import com.jetbrains.lang.dart.ide.runner.server.OpenDartObservatoryUrlAction;
 import com.jetbrains.lang.dart.sdk.DartSdk;
 import com.jetbrains.lang.dart.util.DartUrlResolver;
+import consulo.application.ReadAction;
+import consulo.application.progress.ProgressManager;
+import consulo.execution.ui.console.Filter;
+import consulo.execution.ui.console.HyperlinkInfo;
+import consulo.execution.ui.console.OpenFileHyperlinkInfo;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.search.FilenameIndex;
+import consulo.platform.Platform;
+import consulo.project.Project;
+import consulo.util.io.URLUtil;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.LocalFileSystem;
+import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,7 +27,6 @@ import static com.jetbrains.lang.dart.util.DartUrlResolver.PACKAGE_PREFIX;
 import static com.jetbrains.lang.dart.util.PubspecYamlUtil.PUBSPEC_YAML;
 
 public class DartConsoleFilter implements Filter {
-
   private final @NotNull Project myProject;
   private final @Nullable DartSdk mySdk;
   private final @Nullable DartUrlResolver myDartUrlResolver;
@@ -56,11 +54,11 @@ public class DartConsoleFilter implements Filter {
     final DartPositionInfo info = DartPositionInfo.parsePositionInfo(line);
     if (info == null) return null;
 
-    return ApplicationManager.getApplication().runReadAction((Computable<Result>)() -> {
+    return ReadAction.compute(() -> {
       final VirtualFile file = switch (info.type) {
         case FILE -> {
           String path = URLUtil.unescapePercentSequences(info.path);
-          if (SystemInfo.isWindows) {
+          if (Platform.current().os().isWindows()) {
             path = StringUtil.trimLeading(path, '/');
           }
           yield LocalFileSystem.getInstance().findFileByPath(path);
