@@ -1,31 +1,31 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.util;
 
-import consulo.module.Module;
-import consulo.language.util.ModuleUtilCore;
-import consulo.project.Project;
-import consulo.module.content.layer.orderEntry.LibraryOrderEntry;
-import consulo.module.content.ModuleRootManager;
-import consulo.module.content.layer.orderEntry.OrderEntry;
-import consulo.module.content.ProjectRootManager;
-import consulo.content.library.Library;
-import consulo.content.library.LibraryProperties;
-import consulo.content.library.LibraryTablesRegistrar;
-import consulo.application.util.SystemInfo;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.LocalFileSystem;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.util.lang.function.PairConsumer;
 import com.jetbrains.lang.dart.ide.index.DartLibraryIndex;
 import com.jetbrains.lang.dart.sdk.DartPackagesLibraryProperties;
 import com.jetbrains.lang.dart.sdk.DartPackagesLibraryType;
 import com.jetbrains.lang.dart.sdk.DartSdk;
+import consulo.application.util.SystemInfo;
+import consulo.content.library.Library;
+import consulo.content.library.LibraryProperties;
+import consulo.content.library.LibraryTablesRegistrar;
+import consulo.language.util.ModuleUtilCore;
+import consulo.module.Module;
+import consulo.module.content.ModuleRootManager;
+import consulo.module.content.ProjectRootManager;
+import consulo.module.content.layer.orderEntry.LibraryOrderEntry;
+import consulo.module.content.layer.orderEntry.OrderEntry;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.LocalFileSystem;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.util.*;
+import java.util.function.BiConsumer;
 
 public final class DartUrlResolverImpl extends DartUrlResolver {
   // TODO Fold into superclass.
@@ -56,9 +56,9 @@ public final class DartUrlResolverImpl extends DartUrlResolver {
   }
 
   @Override
-  public void processLivePackages(final @NotNull PairConsumer<String, VirtualFile> packageNameAndDirConsumer) {
+  public void processLivePackages(final @NotNull BiConsumer<String, VirtualFile> packageNameAndDirConsumer) {
     for (Map.Entry<String, VirtualFile> entry : myLivePackageNameToDirMap.entrySet()) {
-      packageNameAndDirConsumer.consume(entry.getKey(), entry.getValue());
+      packageNameAndDirConsumer.accept(entry.getKey(), entry.getValue());
     }
   }
 
@@ -83,8 +83,8 @@ public final class DartUrlResolverImpl extends DartUrlResolver {
           notNullPackageDir = packageDir;
         }
 
-        if (packageDir != null && (StringUtil.isEmpty(pathRelToPackageDir) ||
-                                   packageDir.findFileByRelativePath(pathRelToPackageDir) != null)) {
+        if (packageDir != null
+          && (StringUtil.isEmpty(pathRelToPackageDir) || packageDir.findFileByRelativePath(pathRelToPackageDir) != null)) {
           return packageDir;
         }
       }
@@ -227,14 +227,14 @@ public final class DartUrlResolverImpl extends DartUrlResolver {
                                           ? Arrays.asList(ModuleRootManager.getInstance(module).getOrderEntries())
                                           : ProjectRootManager.getInstance(myProject).getFileIndex().getOrderEntriesForFile(contextFile);
     for (OrderEntry orderEntry : orderEntries) {
-      if (orderEntry instanceof LibraryOrderEntry &&
-          LibraryTablesRegistrar.PROJECT_LEVEL.equals(((LibraryOrderEntry)orderEntry).getLibraryLevel()) &&
-          DartPackagesLibraryType.DART_PACKAGES_LIBRARY_NAME.equals(((LibraryOrderEntry)orderEntry).getLibraryName())) {
-        final Library library = ((LibraryOrderEntry)orderEntry).getLibrary();
+      if (orderEntry instanceof LibraryOrderEntry libEntry
+          && LibraryTablesRegistrar.PROJECT_LEVEL.equals(libEntry.getLibraryLevel())
+          && DartPackagesLibraryType.DART_PACKAGES_LIBRARY_NAME.equals(libEntry.getLibraryName())) {
+        final Library library = libEntry.getLibrary();
         final LibraryProperties properties = library == null ? null : library.getProperties();
 
-        if (properties instanceof DartPackagesLibraryProperties) {
-          for (Map.Entry<String, List<String>> entry : ((DartPackagesLibraryProperties)properties).getPackageNameToDirsMap().entrySet()) {
+        if (properties instanceof DartPackagesLibraryProperties libraryProperties) {
+          for (Map.Entry<String, List<String>> entry : libraryProperties.getPackageNameToDirsMap().entrySet()) {
             if (entry != null && entry.getKey() != null && entry.getValue() != null) {
               myPackagesMapFromLib.put(entry.getKey(), entry.getValue());
             }

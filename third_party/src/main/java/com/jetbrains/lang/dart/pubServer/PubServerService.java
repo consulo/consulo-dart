@@ -16,7 +16,6 @@
  */
 package com.jetbrains.lang.dart.pubServer;
 
-import com.jetbrains.lang.dart.DartBundle;
 import com.jetbrains.lang.dart.ide.actions.DartPubActionBase;
 import com.jetbrains.lang.dart.ide.runner.DartConsoleFilter;
 import com.jetbrains.lang.dart.ide.runner.DartRelativePathsConsoleFilter;
@@ -24,12 +23,13 @@ import com.jetbrains.lang.dart.logging.PluginLogger;
 import com.jetbrains.lang.dart.sdk.DartConfigurable;
 import com.jetbrains.lang.dart.sdk.DartSdk;
 import com.jetbrains.lang.dart.util.ProcessAdapter;
-import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
+import consulo.application.Application;
+import consulo.application.ReadAction;
 import consulo.builtinWebServer.http.HttpRequest;
 import consulo.builtinWebServer.http.HttpResponse;
 import consulo.dart.compat.ConsoleManager;
 import consulo.dart.compat.NetService;
+import consulo.dart.localize.DartLocalize;
 import consulo.dart.notification.DartNotificationGroups;
 import consulo.execution.ui.console.TextConsoleBuilder;
 import consulo.execution.ui.console.UrlFilter;
@@ -37,7 +37,7 @@ import consulo.localize.LocalizeValue;
 import consulo.logging.Logger;
 import consulo.process.ExecutionException;
 import consulo.process.ProcessHandler;
-import consulo.process.ProcessHandlerBuilder;
+import consulo.process.ProcessHandlerBuilderFactory;
 import consulo.process.ProcessOutputTypes;
 import consulo.process.cmd.GeneralCommandLine;
 import consulo.process.event.ProcessEvent;
@@ -48,6 +48,7 @@ import consulo.project.ui.notification.NotificationService;
 import consulo.project.ui.notification.NotificationType;
 import consulo.project.ui.wm.ToolWindowManager;
 import consulo.ui.ModalityState;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.action.ActionGroup;
 import consulo.ui.ex.action.ActionManager;
 import consulo.ui.ex.action.DefaultActionGroup;
@@ -145,9 +146,8 @@ final class PubServerService extends NetService {
   protected void configureConsole(final @NotNull TextConsoleBuilder consoleBuilder) {
     final VirtualFile servedDir = firstServedDir;
     // DartConsoleFilter's constructor resolves a DartUrlResolver for servedDir, which requires read access.
-    final DartConsoleFilter dartConsoleFilter = ApplicationManager.getApplication()
-      .runReadAction((Computable<DartConsoleFilter>)() -> new DartConsoleFilter(getProject(), servedDir));
-    final String parentPath = servedDir == null ? null : ApplicationManager.getApplication().runReadAction((Computable<String>)() -> {
+    final DartConsoleFilter dartConsoleFilter = ReadAction.compute(() -> new DartConsoleFilter(getProject(), servedDir));
+    final String parentPath = servedDir == null ? null : ReadAction.compute(() -> {
       final VirtualFile parent = servedDir.getParent();
       return parent != null ? parent.getPath() : null;
     });
@@ -181,17 +181,18 @@ final class PubServerService extends NetService {
   }
 
   @Override
+  @RequiredUIAccess
   protected @Nullable ProcessHandler createProcessHandler(final @NotNull Project project, final int port) throws ExecutionException {
     final DartSdk dartSdk = DartSdk.getDartSdk(project);
     if (dartSdk == null) return null;
 
+    Application application = project.getApplication();
     if (!DartWebdev.INSTANCE.getActivated()) {
-      ApplicationManager.getApplication()
-        .invokeAndWait(() -> DartWebdev.INSTANCE.ensureWebdevActivated(getProject()), ModalityState.any());
+      application.invokeAndWait(() -> DartWebdev.INSTANCE.ensureWebdevActivated(getProject()), ModalityState.any());
     }
 
     final VirtualFile servedDir = firstServedDir;
-    final String[] workDirAndDirName = ApplicationManager.getApplication().runReadAction((Computable<String[]>)() -> {
+    final String[] workDirAndDirName = ReadAction.compute(() -> {
       if (servedDir == null) {
         return new String[]{null, ""};
       }
@@ -208,7 +209,7 @@ final class PubServerService extends NetService {
     commandLine.addParameter(dirName + ":" + port);
     commandLine.withEnvironment(DartPubActionBase.PUB_ENV_VAR_NAME, DartPubActionBase.getPubEnvValue() + ".webdev");
 
-    final ProcessHandler processHandler = ProcessHandlerBuilder.create(commandLine).build();
+    final ProcessHandler processHandler = application.getInstance(ProcessHandlerBuilderFactory.class).newBuilder(commandLine).build();
     processHandler.addProcessListener(new PubServeOutputListener(project, myServerReadyLock));
 
     return processHandler;
@@ -306,11 +307,11 @@ final class PubServerService extends NetService {
       if (outputType == ProcessOutputTypes.STDERR || text.startsWith("[error] ")) {
         final boolean error = text.contains("error");
 
-        ApplicationManager.getApplication().invokeLater(() -> showNotificationIfNeeded(error));
+        myProject.getApplication().invokeLater(() -> showNotificationIfNeeded(error));
       }
       else if (text.contains("could not run in the current directory.") ||
                text.contains("webdev could not run for this project.")) {
-        ApplicationManager.getApplication().invokeLater(() -> showNotificationIfNeeded(true));
+        myProject.getApplication().invokeLater(() -> showNotificationIfNeeded(true));
       }
     }
 
@@ -329,16 +330,22 @@ final class PubServerService extends NetService {
 
       myNotificationAboutErrors = isError; // previous errors are already reported, so reset our flag
 
-      final String message = DartBundle.message(myNotificationAboutErrors ? "dart.webdev.server.output.contains.errors"
-                                                                          : "dart.webdev.server.output.contains.warnings");
+      final LocalizeValue message = myNotificationAboutErrors
+          ? DartLocalize.dartWebdevServerOutputContainsErrors()
+          : DartLocalize.dartWebdevServerOutputContainsWarnings();
 
       myNotification = NotificationService.getInstance()
         .newOfType(NOTIFICATION_GROUP, NotificationType.WARNING)
-        .content(LocalizeValue.of(message))
-        .addClosingAction(DartBundle.messageValue("open.dart.webdev.server.action.text"), () -> {
-          final ToolWindow window = ToolWindowManager.getInstance(myProject).getToolWindow(DART_WEBDEV);
-          if (window != null) window.activate(null);
-        })
+        .content(message)
+        .addClosingAction(
+          DartLocalize.openDartWebdevServerActionText(),
+          () -> {
+            ToolWindow window = ToolWindowManager.getInstance(myProject).getToolWindow(DART_WEBDEV);
+            if (window != null) {
+              window.activate(null);
+            }
+          }
+        )
         .notifyAndGet(myProject);
     }
   }

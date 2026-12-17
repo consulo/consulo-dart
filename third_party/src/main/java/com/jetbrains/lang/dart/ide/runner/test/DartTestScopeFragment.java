@@ -15,9 +15,9 @@
  */
 package com.jetbrains.lang.dart.ide.runner.test;
 
-import com.jetbrains.lang.dart.DartBundle;
 import com.jetbrains.lang.dart.ide.runner.test.DartTestRunnerParameters.Scope;
 import consulo.dart.localize.DartConsuloLocalize;
+import consulo.dart.localize.DartLocalize;
 import consulo.disposer.Disposable;
 import consulo.execution.configuration.fragment.RunConfigurationFragment;
 import consulo.execution.configuration.fragment.RunConfigurationFragmentEditor;
@@ -33,59 +33,59 @@ import consulo.util.lang.StringUtil;
  * Test mode, group or test name and test runner options of upstream {@code DartTestConfigurationEditorForm}.
  */
 class DartTestScopeFragment implements RunConfigurationFragment<DartTestRunConfiguration> {
-  private static final Scope[] UI_SCOPES = {Scope.FOLDER, Scope.FILE, Scope.GROUP_OR_TEST_BY_NAME};
+    private static final Scope[] UI_SCOPES = {Scope.FOLDER, Scope.FILE, Scope.GROUP_OR_TEST_BY_NAME};
 
-  @Override
-  public String getId() {
-    return "dartTestScope";
-  }
+    @Override
+    public String getId() {
+        return "dartTestScope";
+    }
 
-  @Override
-  public LocalizeValue getName() {
-    return DartConsuloLocalize.runConfigurationFragmentTestKind();
-  }
+    @Override
+    public LocalizeValue getName() {
+        return DartConsuloLocalize.runConfigurationFragmentTestKind();
+    }
 
-  @Override
-  public boolean isRemovable() {
-    return false;
-  }
+    @Override
+    public boolean isRemovable() {
+        return false;
+    }
 
-  @RequiredUIAccess
-  @Override
-  public RunConfigurationFragmentEditor<DartTestRunConfiguration> createEditor(Project project, Disposable parent) {
-    ComboBox<Scope> scopeCombo = ComboBox.create(UI_SCOPES);
-    scopeCombo.setTextRenderer(scope -> scope == null ? LocalizeValue.empty() : LocalizeValue.of(scope.getPresentableName()));
-    TextBox testNameField = TextBox.create();
-    TextBox testRunnerOptionsField = TextBox.create();
-    scopeCombo.addValueListener(event -> testNameField.setEnabled(event.getValue() == Scope.GROUP_OR_TEST_BY_NAME));
+    @RequiredUIAccess
+    @Override
+    public RunConfigurationFragmentEditor<DartTestRunConfiguration> createEditor(Project project, Disposable parent) {
+        ComboBox<Scope> scopeCombo = ComboBox.create(UI_SCOPES);
+        scopeCombo.setTextRenderer(scope -> scope == null ? LocalizeValue.empty() : scope.getPresentableName());
+        TextBox testNameField = TextBox.create();
+        TextBox testRunnerOptionsField = TextBox.create();
+        scopeCombo.addValueListener(event -> testNameField.setEnabled(event.getValue() == Scope.GROUP_OR_TEST_BY_NAME));
 
-    return new RunConfigurationFragmentEditor<>() {
-      @RequiredUIAccess
-      @Override
-      public void addRows(RunConfigurationFragmentLayout layout) {
-        layout.addLabeled(DartBundle.messageValue("test.run.config.label.test.mode"), scopeCombo);
-        layout.addLabeled(DartBundle.messageValue("test.run.config.label.group.or.test.name"), testNameField);
-        layout.addLabeled(DartBundle.messageValue("test.run.config.label.test.runner.options"), testRunnerOptionsField);
-      }
+        return new RunConfigurationFragmentEditor<>() {
+            @Override
+            @RequiredUIAccess
+            public void addRows(RunConfigurationFragmentLayout layout) {
+                layout.addLabeled(DartLocalize.testRunConfigLabelTestMode(), scopeCombo);
+                layout.addLabeled(DartLocalize.testRunConfigLabelGroupOrTestName(), testNameField);
+                layout.addLabeled(DartLocalize.testRunConfigLabelTestRunnerOptions(), testRunnerOptionsField);
+            }
 
-      @RequiredUIAccess
-      @Override
-      public void reset(DartTestRunConfiguration target) {
-        Scope scope = target.getScope();
-        scopeCombo.setValue(scope);
-        testNameField.setValue(scope == Scope.GROUP_OR_TEST_BY_NAME ? StringUtil.notNullize(target.getTestName()) : "");
-        testNameField.setEnabled(scope == Scope.GROUP_OR_TEST_BY_NAME);
-        testRunnerOptionsField.setValue(StringUtil.notNullize(target.getTestRunnerOptions()));
-      }
+            @Override
+            @RequiredUIAccess
+            public void reset(DartTestRunConfiguration target) {
+                Scope scope = target.getScope();
+                scopeCombo.setValue(scope);
+                testNameField.setValue(scope == Scope.GROUP_OR_TEST_BY_NAME ? StringUtil.notNullize(target.getTestName()) : "");
+                testNameField.setEnabled(scope == Scope.GROUP_OR_TEST_BY_NAME);
+                testRunnerOptionsField.setValue(StringUtil.notNullize(target.getTestRunnerOptions()));
+            }
 
-      @RequiredUIAccess
-      @Override
-      public void apply(DartTestRunConfiguration target) {
-        Scope scope = scopeCombo.getValue();
-        target.setScope(scope == null ? Scope.FILE : scope);
-        target.setTestName(scope == Scope.GROUP_OR_TEST_BY_NAME ? testNameField.getValue() : null);
-        target.setTestRunnerOptions(testRunnerOptionsField.getValue());
-      }
-    };
-  }
+            @Override
+            @RequiredUIAccess
+            public void apply(DartTestRunConfiguration target) {
+                Scope scope = scopeCombo.getValue();
+                target.setScope(scope == null ? Scope.FILE : scope);
+                target.setTestName(scope == Scope.GROUP_OR_TEST_BY_NAME ? testNameField.getValue() : null);
+                target.setTestRunnerOptions(testRunnerOptionsField.getValue());
+            }
+        };
+    }
 }
