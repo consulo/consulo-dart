@@ -10,12 +10,11 @@ import consulo.application.ApplicationManager;
 import consulo.document.Document;
 import consulo.codeEditor.Editor;
 import consulo.project.Project;
-import consulo.ui.ex.awt.DialogWrapper;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.editor.refactoring.RefactoringBundle;
+import consulo.language.editor.refactoring.localize.RefactoringLocalize;
 import consulo.language.editor.refactoring.inline.InlineOptionsDialog;
 import consulo.localize.LocalizeValue;
 import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
@@ -94,11 +93,17 @@ public final class DartInlineHandler extends InlineActionHandler {
     }
     // configure using dialog
     if (refactoring instanceof ServerInlineMethodRefactoring) {
-      boolean dialogOK = new InlineMethodDialog(project, element, (ServerInlineMethodRefactoring)refactoring).showAndGet();
-      if (!dialogOK) {
-        return;
-      }
+      new InlineMethodDialog(project, element, (ServerInlineMethodRefactoring)refactoring).showAsync().whenComplete((value, error) -> {
+        if (error == null && value != null) {
+          applyRefactoring(project, editor, refactoring);
+        }
+      });
+      return;
     }
+    applyRefactoring(project, editor, refactoring);
+  }
+
+  private static void applyRefactoring(@NotNull Project project, @NotNull Editor editor, @NotNull ServerRefactoring refactoring) {
     // validate final status
     {
       final RefactoringStatus finalConditions = refactoring.checkFinalConditions();
@@ -186,11 +191,9 @@ class InlineMethodDialog extends InlineOptionsDialog {
   private final ServerInlineMethodRefactoring refactoring;
 
   protected InlineMethodDialog(Project project, PsiElement element, ServerInlineMethodRefactoring refactoring) {
-    super(project, true, element);
+    super(project, element, RefactoringLocalize.inlineMethodTitle());
     this.refactoring = refactoring;
-    setTitle(RefactoringBundle.message("inline.method.title"));
     myInvokedOnReference = !refactoring.isDeclaration();
-    init();
   }
 
   @Override
@@ -199,7 +202,7 @@ class InlineMethodDialog extends InlineOptionsDialog {
       refactoring.setInlineAll(true);
       refactoring.setDeleteSource(true);
     }
-    close(DialogWrapper.OK_EXIT_CODE);
+    closeOKAction();
   }
 
   @Override
@@ -215,12 +218,6 @@ class InlineMethodDialog extends InlineOptionsDialog {
   @Override
   protected @NotNull LocalizeValue getNameLabelText() {
     return DartBundle.messageValue("label.method.0", refactoring.getFullName());
-  }
-
-  // Consulo: InlineOptionsDialog still has an abstract border title
-  @Override
-  protected @NotNull LocalizeValue getBorderTitle() {
-    return LocalizeValue.empty();
   }
 
   @Override
