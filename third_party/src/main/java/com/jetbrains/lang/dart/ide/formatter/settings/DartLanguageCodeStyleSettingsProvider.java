@@ -1,22 +1,20 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.ide.formatter.settings;
 
-import consulo.annotation.component.ExtensionImpl;
-import consulo.language.codeStyle.ui.setting.CodeStyleAbstractConfigurable;
-import consulo.language.codeStyle.ui.setting.CodeStyleAbstractPanel;
-import consulo.language.Language;
-import consulo.configurable.Configurable;
-import consulo.language.codeStyle.CodeStyleSettings;
-import consulo.language.codeStyle.setting.CodeStyleSettingsCustomizable;
-import consulo.language.codeStyle.CommonCodeStyleSettings;
-import consulo.language.codeStyle.setting.LanguageCodeStyleSettingsProvider;
-import consulo.language.codeStyle.setting.LanguageCodeStyleSettingsProvider.SettingsType;
 import com.jetbrains.lang.dart.DartLanguage;
+import consulo.annotation.component.ExtensionImpl;
+import consulo.dart.localize.DartConsuloLocalize;
+import consulo.language.Language;
+import consulo.language.codeStyle.property.CodeStyleDescription;
+import consulo.language.codeStyle.property.LanguageCodeStyleProvider;
+import consulo.language.codeStyle.property.StandardCodeStyle;
+import consulo.language.codeStyle.property.StandardCodeStylePages;
+import consulo.localize.LocalizeValue;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
+// Consulo: the code style is described by typed properties, there is no panel
 @ExtensionImpl
-public final class DartLanguageCodeStyleSettingsProvider extends LanguageCodeStyleSettingsProvider {
+public final class DartLanguageCodeStyleSettingsProvider implements LanguageCodeStyleProvider {
 
   @Override
   public @NotNull Language getLanguage() {
@@ -24,45 +22,18 @@ public final class DartLanguageCodeStyleSettingsProvider extends LanguageCodeSty
   }
 
   @Override
-  public @Nullable String getCodeSample(@NotNull SettingsType settingsType) {
-    return null;
-  }
+  public void describe(@NotNull CodeStyleDescription description) {
+    description.defaults()
+      .set(StandardCodeStyle.RIGHT_MARGIN, 80)
+      .set(StandardCodeStyle.INDENT_SIZE, 2)
+      .set(StandardCodeStyle.CONTINUATION_INDENT_SIZE, 4)
+      .set(StandardCodeStyle.TAB_SIZE, 2)
+      .set(StandardCodeStyle.LINE_COMMENT_AT_FIRST_COLUMN, false)
+      .set(StandardCodeStyle.LINE_COMMENT_ADD_SPACE, true);
 
-  // Consulo: no customizeDefaults(), called from getDefaultCommonSettings()
-  @Override
-  public @Nullable CommonCodeStyleSettings getDefaultCommonSettings() {
-    CommonCodeStyleSettings commonSettings = new CommonCodeStyleSettings(getLanguage());
-    customizeDefaults(commonSettings, commonSettings.initIndentOptions());
-    return commonSettings;
-  }
-
-  private static void customizeDefaults(@NotNull CommonCodeStyleSettings commonSettings,
-                                   @NotNull CommonCodeStyleSettings.IndentOptions indentOptions) {
-    commonSettings.RIGHT_MARGIN = 80;
-
-    indentOptions.INDENT_SIZE = 2;
-    indentOptions.CONTINUATION_INDENT_SIZE = 4;
-    indentOptions.TAB_SIZE = 2;
-
-    commonSettings.LINE_COMMENT_AT_FIRST_COLUMN = false;
-    commonSettings.LINE_COMMENT_ADD_SPACE = true;
-  }
-
-  @Override
-  public void customizeSettings(@NotNull CodeStyleSettingsCustomizable consumer, @NotNull SettingsType settingsType) {
-    if (settingsType == SettingsType.WRAPPING_AND_BRACES_SETTINGS) {
-      // This line is needed for SupportedFieldCollector. Otherwise the option is wiped out from the xml file that stores settings.
-      consumer.showStandardOptions("RIGHT_MARGIN");
-    }
-  }
-
-  @Override
-  public @NotNull Configurable createSettingsPage(@NotNull CodeStyleSettings baseSettings, @NotNull CodeStyleSettings modelSettings) {
-    return new CodeStyleAbstractConfigurable(baseSettings, modelSettings, getLanguageName()) {
-      @Override
-      protected @NotNull CodeStyleAbstractPanel createPanel(@NotNull CodeStyleSettings settings) {
-        return new DartCodeStylePanel(getCurrentSettings(), settings);
-      }
-    };
+    // 'dart format' decides about everything else, it only takes the line length
+    description.page(StandardCodeStylePages.WRAPPING)
+      .section(LocalizeValue.empty())
+      .add(StandardCodeStyle.RIGHT_MARGIN, DartConsuloLocalize.codeStyleLineLength());
   }
 }

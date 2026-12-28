@@ -1,6 +1,8 @@
 # Consulo-only messages (not from upstream messages/*.properties), edited by hand
 choose.dart.main.file:
     text: Choose Dart File
+code.style.line.length:
+    text: Line length
 config.vmoptions.caption:
     text: VM Options
 new.module.dart.project:

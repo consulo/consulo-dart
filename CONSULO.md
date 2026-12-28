@@ -67,6 +67,8 @@ Each usage should move to an API module when one appears. Current usages
   `psi.DartXmlReferenceContributor`, `consulo.dart.highlight.DartSyntaxHighlighterFactory`.
 - Settings: `consulo.dart.settings.DartSettingsConfigurable` (analysis server toggle, webdev port), code folding / auto import /
   code completion sections are configurables under the Consulo editor pages.
+- Code style: `DartLanguageCodeStyleSettingsProvider` implements `LanguageCodeStyleProvider` and describes typed properties, only the
+  line length is on the page. Upstream's `DartCodeStylePanel` with its note about `dart format` is dropped.
 - Forms (`*.form`) are instrumented by the parent pom (`ui-designer-maven-plugin`); their IntelliJ component classes are mapped
   to Consulo ones. `sdk/DartConfigurable.form` is not used (`.form_`).
 - Upstream tests (`src/test`) use the IntelliJ test framework and are not built (`maven.test.skip`).
@@ -89,7 +91,6 @@ Places where upstream needs a platform API Consulo does not provide publicly; wo
 - `ColorSettingsPage.getIcon()` does not exist; the method is kept without `@Override`.
 - `UpdateJavaScriptFileCopyright` does not exist; `UpdateDartFileCopyright` scans leading comments itself.
 - `AllIcons.Nodes.Include` does not exist; extension completion items use the interface icon.
-- `LanguageCodeStyleSettingsProvider.customizeDefaults` does not exist; defaults come from `getDefaultCommonSettings()`.
 
 ## Generated sources
 

@@ -9,8 +9,7 @@ IntelliJ formatting model for Dart (blocks, indent, spacing, wrapping), a post-f
 - `DartBlock` / `DartBlockContext` (package-private) - formatting blocks and shared context.
 - `DartIndentProcessor`, `DartSpacingProcessor`, `DartWrappingProcessor` - indent, spacing, and wrap rules per PSI node.
 - `DartPostFormatProcessor` (package-private) - `PostFormatProcessor` that calls `DartStyleAction.reformatRangeAsPostFormatProcessor` for local, in-content Dart files in SDK-enabled modules when the Analysis Server is ready.
-- `settings/DartLanguageCodeStyleSettingsProvider` - `LanguageCodeStyleSettingsProvider` for Dart.
-- `settings/DartCodeStylePanel` (`.java`/`.form`) - `CodeStyleAbstractPanel` for Dart code style options.
+- `settings/DartLanguageCodeStyleSettingsProvider` - `LanguageCodeStyleProvider` for Dart: the defaults and the settings page.
 
 ## Invariants
 - When the post-format processor applies, the final formatting comes from the Analysis Server (Dart Style), not the IntelliJ model.
