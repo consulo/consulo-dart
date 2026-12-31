@@ -1,23 +1,23 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.lang.dart.ide.runner;
 
-import consulo.execution.debug.icon.ExecutionDebugIconGroup;
+import com.jetbrains.lang.dart.DartBundle;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.AllIcons;
-import consulo.project.Project;
-import consulo.ui.ex.awt.IdeBorderFactory;
-import consulo.ui.ex.awt.JBRadioButton;
+import consulo.dart.localize.DartLocalize;
 import consulo.execution.debug.breakpoint.XBreakpoint;
-import consulo.execution.debug.event.XTopicBreakpointListener;
 import consulo.execution.debug.breakpoint.XBreakpointType;
 import consulo.execution.debug.breakpoint.ui.XBreakpointCustomPropertiesPanel;
-import com.jetbrains.lang.dart.DartBundle;
+import consulo.execution.debug.event.XTopicBreakpointListener;
+import consulo.execution.debug.icon.ExecutionDebugIconGroup;
+import consulo.project.Project;
+import consulo.ui.Component;
+import consulo.ui.RadioGroup;
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.image.Image;
+import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.VerticalLayout;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import javax.swing.*;
-import java.awt.*;
 
 @ExtensionImpl
 public final class DartExceptionBreakpointType
@@ -63,34 +63,29 @@ public final class DartExceptionBreakpointType
     extends XBreakpointCustomPropertiesPanel<XBreakpoint<DartExceptionBreakpointProperties>> {
 
     private final Project myProject;
-    private JBRadioButton myBreakOnUncaughtExceptions;
-    private JBRadioButton myBreakOnAllExceptions;
+    // whether to break on all exceptions, or on the uncaught ones only
+    private RadioGroup<Boolean> myBreakOnAllExceptions;
 
     DartExceptionBreakpointPropertiesPanel(Project project) {
       myProject = project;
     }
 
     @Override
-    public @NotNull JComponent getComponent() {
-      myBreakOnUncaughtExceptions = new JBRadioButton(DartBundle.message("radio.text.break.on.uncaught.exceptions"));
-      myBreakOnAllExceptions = new JBRadioButton(DartBundle.message("radio.text.break.on.all.exceptions"));
+    @RequiredUIAccess
+    public Component getUIComponent() {
+      myBreakOnAllExceptions = RadioGroup.create();
 
-      final ButtonGroup group = new ButtonGroup();
-      group.add(myBreakOnUncaughtExceptions);
-      group.add(myBreakOnAllExceptions);
-
-      final JPanel panel = new JPanel(new BorderLayout());
-      panel.add(myBreakOnUncaughtExceptions, BorderLayout.NORTH);
-      panel.add(myBreakOnAllExceptions, BorderLayout.SOUTH);
-      panel.setBorder(IdeBorderFactory.createTitledBorder(DartBundle.message("border.breaking.policy")));
-
-      return panel;
+      final VerticalLayout layout = VerticalLayout.create();
+      layout.add(myBreakOnAllExceptions.newButton(DartLocalize.radioTextBreakOnUncaughtExceptions(), Boolean.FALSE));
+      layout.add(myBreakOnAllExceptions.newButton(DartLocalize.radioTextBreakOnAllExceptions(), Boolean.TRUE));
+      return LabeledLayout.create(DartLocalize.borderBreakingPolicy(), layout);
     }
 
     @Override
+    @RequiredUIAccess
     public void saveTo(final @NotNull XBreakpoint<DartExceptionBreakpointProperties> breakpoint) {
       final boolean oldValue = breakpoint.getProperties().isBreakOnAllExceptions();
-      final boolean newValue = myBreakOnAllExceptions.isSelected();
+      final boolean newValue = Boolean.TRUE.equals(myBreakOnAllExceptions.getValue());
       if (oldValue != newValue) {
         breakpoint.getProperties().setBreakOnAllExceptions(newValue);
         // Consulo: the project topic is XTopicBreakpointListener
@@ -100,13 +95,9 @@ public final class DartExceptionBreakpointType
     }
 
     @Override
+    @RequiredUIAccess
     public void loadFrom(final @NotNull XBreakpoint<DartExceptionBreakpointProperties> breakpoint) {
-      if (breakpoint.getProperties().isBreakOnAllExceptions()) {
-        myBreakOnAllExceptions.setSelected(true);
-      }
-      else {
-        myBreakOnUncaughtExceptions.setSelected(true);
-      }
+      myBreakOnAllExceptions.setValue(breakpoint.getProperties().isBreakOnAllExceptions(), false);
     }
   }
 }
