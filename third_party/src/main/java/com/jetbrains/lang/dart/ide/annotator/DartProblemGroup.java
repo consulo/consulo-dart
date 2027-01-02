@@ -1,20 +1,19 @@
 // Copyright 2000-2021 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.lang.dart.ide.annotator;
 
-import consulo.localize.LocalizeValue;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.language.editor.intention.SuppressIntentionAction;
-import consulo.language.editor.annotation.SuppressableProblemGroup;
-import consulo.document.Document;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
-
-import consulo.util.lang.StringUtil;
-import consulo.language.psi.PsiElement;
-import consulo.language.util.IncorrectOperationException;
 import com.jetbrains.lang.dart.DartBundle;
 import com.jetbrains.lang.dart.fixes.DartQuickFix;
 import com.jetbrains.lang.dart.psi.DartFile;
+import consulo.codeEditor.Editor;
+import consulo.document.Document;
+import consulo.language.editor.annotation.SuppressableProblemGroup;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.intention.SuppressIntentionAction;
+import consulo.language.psi.PsiElement;
+import consulo.language.util.IncorrectOperationException;
+import consulo.localize.LocalizeValue;
+import consulo.project.Project;
+import consulo.util.lang.StringUtil;
 import org.dartlang.analysis.server.protocol.SourceChange;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -67,7 +66,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     return null;
   }
 
-  private static class DartServerBasedIgnoreAction extends SuppressIntentionAction implements Comparable<IntentionAction> {
+  private static class DartServerBasedIgnoreAction extends SuppressIntentionAction implements Comparable<LocalQuickFix> {
     private final int myIndex;
     private final @NotNull SourceChange mySourceChange;
 
@@ -77,7 +76,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
 
     @Override
-    public @NotNull LocalizeValue getText() {
+    public LocalizeValue getName() {
       String message = mySourceChange.getMessage();
       return LocalizeValue.of(message);
     }
@@ -87,17 +86,17 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
 
     @Override
-    public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
+    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
       DartQuickFix.doInvoke(project, editor, element.getContainingFile(), mySourceChange, null);
     }
 
     @Override
-    public boolean isAvailable(@NotNull Project project, Editor editor, @NotNull PsiElement element) {
+    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
       return DartQuickFix.isAvailable(project, mySourceChange);
     }
 
     @Override
-    public int compareTo(@NotNull IntentionAction o) {
+    public int compareTo(@NotNull LocalQuickFix o) {
       if (o instanceof DartServerBasedIgnoreAction) {
         return myIndex - ((DartServerBasedIgnoreAction)o).myIndex;
       }
@@ -105,7 +104,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
   }
 
-  public static class DartSuppressAction extends SuppressIntentionAction implements Comparable<IntentionAction> {
+  public static class DartSuppressAction extends SuppressIntentionAction implements Comparable<LocalQuickFix> {
     private static final String IGNORE_PREFIX = "ignore:";
 
     private final @NotNull String myErrorCode;
@@ -133,7 +132,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
 
     @Override
-    public int compareTo(final @NotNull IntentionAction o) {
+    public int compareTo(final @NotNull LocalQuickFix o) {
       if (o instanceof DartSuppressAction) {
         return ((DartSuppressAction)o).myEolComment ? -1 : 1;
       }
@@ -141,7 +140,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
 
     @Override
-    public boolean isAvailable(@NotNull Project project, Editor editor, @NotNull PsiElement element) {
+    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
       if (editor == null) return false;
 
       final Document document = editor.getDocument();
@@ -205,7 +204,7 @@ public class DartProblemGroup implements SuppressableProblemGroup {
     }
 
     @Override
-    public void invoke(@NotNull Project project, Editor editor, @NotNull PsiElement element) throws IncorrectOperationException {
+    public void invoke(Project project, Editor editor, PsiElement element) throws IncorrectOperationException {
       if (editor == null) return;
 
       final Document document = editor.getDocument();

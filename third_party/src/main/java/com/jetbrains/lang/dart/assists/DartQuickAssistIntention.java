@@ -1,29 +1,28 @@
 // Copyright 2000-2020 JetBrains s.r.o. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file.
 package com.jetbrains.lang.dart.assists;
 
-import consulo.localize.LocalizeValue;
-import consulo.application.CommonBundle;
-import consulo.language.editor.inspection.FileModifier;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.application.ApplicationManager;
-import consulo.codeEditor.Editor;
-import consulo.project.Project;
-
-import consulo.language.psi.PsiFile;
-import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
-import consulo.language.util.IncorrectOperationException;
 import com.jetbrains.lang.dart.DartBundle;
 import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
 import com.jetbrains.lang.dart.fixes.DartQuickFix;
 import com.jetbrains.lang.dart.psi.DartFile;
 import com.jetbrains.lang.dart.sdk.DartConfigurable;
+import consulo.application.ApplicationManager;
+import consulo.application.CommonBundle;
+import consulo.codeEditor.Editor;
+import consulo.language.editor.inspection.FileModifier;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
+import consulo.language.psi.PsiFile;
+import consulo.localize.LocalizeValue;
+import consulo.project.Project;
 import org.dartlang.analysis.server.protocol.SourceChange;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class DartQuickAssistIntention implements IntentionAction, Comparable<IntentionAction> {
+public class DartQuickAssistIntention implements LocalQuickFix, Comparable<LocalQuickFix> {
   private final int myIndex;
   private @Nullable SourceChange sourceChange;
 
@@ -32,7 +31,7 @@ public class DartQuickAssistIntention implements IntentionAction, Comparable<Int
   }
 
   @Override
-  public int compareTo(final @NotNull IntentionAction o) {
+  public int compareTo(final @NotNull LocalQuickFix o) {
     if (o instanceof DartQuickAssistIntention other) {
       return myIndex - other.myIndex;
     }
@@ -44,7 +43,7 @@ public class DartQuickAssistIntention implements IntentionAction, Comparable<Int
   }
 
   @Override
-  public @NotNull LocalizeValue getText() {
+  public LocalizeValue getName() {
     if (sourceChange == null) return LocalizeValue.empty();
 
     String message = sourceChange.getMessage();
@@ -52,7 +51,9 @@ public class DartQuickAssistIntention implements IntentionAction, Comparable<Int
   }
 
   @Override
-  public void invoke(@NotNull Project project, Editor editor, PsiFile psiFile) throws IncorrectOperationException {
+  public void applyFix(Project project, ProblemDescriptor descriptor) {
+    Editor editor = descriptor.getEditor();
+    PsiFile psiFile = descriptor.getFile();
     if (editor == null || psiFile == null) {
       // not sure this can ever happen
       return;
@@ -75,7 +76,10 @@ public class DartQuickAssistIntention implements IntentionAction, Comparable<Int
   }
 
   @Override
-  public boolean isAvailable(@NotNull Project project, Editor editor, PsiFile psiFile) {
+  public boolean isAvailable(ProblemDescriptor descriptor) {
+    Project project = descriptor.getProject();
+    Editor editor = descriptor.getEditor();
+    PsiFile psiFile = descriptor.getFile();
     if (editor == null || psiFile == null) {
       // not sure this can ever happen
       return false;

@@ -1,27 +1,6 @@
 // Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.jetbrains.lang.dart.fixes;
 
-import consulo.localize.LocalizeValue;
-import consulo.application.CommonBundle;
-import consulo.language.editor.FileModificationService;
-import consulo.language.editor.inspection.FileModifier;
-import consulo.language.editor.intention.IntentionAction;
-import consulo.application.ApplicationManager;
-import consulo.document.Document;
-import consulo.codeEditor.Editor;
-import consulo.document.FileDocumentManager;
-import consulo.project.Project;
-import consulo.module.content.ProjectFileIndex;
-import consulo.module.content.ProjectRootManager;
-
-import consulo.util.io.FileUtil;
-import consulo.util.lang.StringUtil;
-import consulo.virtualFileSystem.util.VirtualFileUtil;
-import consulo.virtualFileSystem.VirtualFile;
-import consulo.language.psi.PsiFile;
-import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
-import consulo.language.util.IncorrectOperationException;
-import consulo.util.io.PathUtil;
 import com.jetbrains.lang.dart.DartBundle;
 import com.jetbrains.lang.dart.analyzer.DartAnalysisServerService;
 import com.jetbrains.lang.dart.analyzer.DartFileInfo;
@@ -29,6 +8,26 @@ import com.jetbrains.lang.dart.analyzer.DartFileInfoKt;
 import com.jetbrains.lang.dart.analyzer.DartLocalFileInfo;
 import com.jetbrains.lang.dart.assists.AssistUtils;
 import com.jetbrains.lang.dart.assists.DartSourceEditException;
+import consulo.application.ApplicationManager;
+import consulo.application.CommonBundle;
+import consulo.codeEditor.Editor;
+import consulo.document.Document;
+import consulo.document.FileDocumentManager;
+import consulo.language.editor.FileModificationService;
+import consulo.language.editor.inspection.FileModifier;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
+import consulo.language.editor.refactoring.util.CommonRefactoringUtil;
+import consulo.language.psi.PsiFile;
+import consulo.localize.LocalizeValue;
+import consulo.module.content.ProjectFileIndex;
+import consulo.module.content.ProjectRootManager;
+import consulo.project.Project;
+import consulo.util.io.FileUtil;
+import consulo.util.io.PathUtil;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.VirtualFile;
+import consulo.virtualFileSystem.util.VirtualFileUtil;
 import org.dartlang.analysis.server.protocol.SourceChange;
 import org.dartlang.analysis.server.protocol.SourceEdit;
 import org.dartlang.analysis.server.protocol.SourceFileEdit;
@@ -39,7 +38,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 
-public final class DartQuickFix implements IntentionAction, Comparable<IntentionAction> {
+public final class DartQuickFix implements LocalQuickFix, Comparable<LocalQuickFix> {
 
   private final @NotNull DartQuickFixSet myQuickFixSet;
   private final int myIndex;
@@ -55,7 +54,7 @@ public final class DartQuickFix implements IntentionAction, Comparable<Intention
   }
 
   @Override
-  public @NotNull LocalizeValue getText() {
+  public LocalizeValue getName() {
     myQuickFixSet.ensureInitialized();
 
     if (mySourceChange == null) return LocalizeValue.empty();
@@ -65,7 +64,7 @@ public final class DartQuickFix implements IntentionAction, Comparable<Intention
   }
 
   @Override
-  public int compareTo(final @NotNull IntentionAction o) {
+  public int compareTo(final @NotNull LocalQuickFix o) {
     if (o instanceof DartQuickFix) {
       return myIndex - ((DartQuickFix)o).myIndex;
     }
@@ -73,7 +72,9 @@ public final class DartQuickFix implements IntentionAction, Comparable<Intention
   }
 
   @Override
-  public void invoke(final @NotNull Project project, final Editor editor, final PsiFile psiFile) throws IncorrectOperationException {
+  public void applyFix(Project project, ProblemDescriptor descriptor) {
+    Editor editor = descriptor.getEditor();
+    PsiFile psiFile = descriptor.getFile();
     if (editor == null || psiFile == null) {
       // not sure this can ever happen
       return;
@@ -143,7 +144,10 @@ public final class DartQuickFix implements IntentionAction, Comparable<Intention
   }
 
   @Override
-  public boolean isAvailable(final @NotNull Project project, final Editor editor, final PsiFile psiFile) {
+  public boolean isAvailable(ProblemDescriptor descriptor) {
+    Project project = descriptor.getProject();
+    Editor editor = descriptor.getEditor();
+    PsiFile psiFile = descriptor.getFile();
     if (editor == null || psiFile == null) {
       // not sure this can ever happen
       return false;
@@ -154,7 +158,7 @@ public final class DartQuickFix implements IntentionAction, Comparable<Intention
     return mySourceChange != null && isAvailable(project, mySourceChange);
   }
 
-  public static boolean isAvailable(@NotNull Project project, @NotNull SourceChange sourceChange) {
+  public static boolean isAvailable(Project project, SourceChange sourceChange) {
     final List<SourceFileEdit> fileEdits = sourceChange.getEdits();
     if (fileEdits.isEmpty()) {
       return false;
